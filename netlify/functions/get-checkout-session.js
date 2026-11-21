@@ -28,7 +28,7 @@ exports.handler = async function handler(event) {
   }
 
   try {
-    const stripe = getStripe();
+    const stripe = getStripe(event);
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
       expand: ["payment_intent.latest_charge"]
     });

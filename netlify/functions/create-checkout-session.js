@@ -30,7 +30,7 @@ exports.handler = async function handler(event) {
   }
 
   try {
-    const stripe = getStripe();
+    const stripe = getStripe(event);
     const siteUrl = getSiteUrl(event);
     const checkoutUrls = buildCheckoutUrls(siteUrl, course.page);
     const metadata = buildMetadata(course, input.paymentType, payment);

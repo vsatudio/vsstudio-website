@@ -146,6 +146,51 @@ test("rechaza HTTP aunque el hostname sea válido", () => {
   });
 });
 
+test("production + sk_live está permitido", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const liveKey = ["sk", "live", "dummy"].join("_");
+  assert.doesNotThrow(() => validateSecretKeyForContext(liveKey, "production"));
+});
+
+test("production + sk_test está rechazado", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const testKey = ["sk", "test", "dummy"].join("_");
+  assert.throws(
+    () => validateSecretKeyForContext(testKey, "production"),
+    /modo live/
+  );
+});
+
+test("deploy-preview + sk_test está permitido", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const testKey = ["sk", "test", "dummy"].join("_");
+  assert.doesNotThrow(() => validateSecretKeyForContext(testKey, "deploy-preview"));
+});
+
+test("deploy-preview + sk_live está rechazado", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const liveKey = ["sk", "live", "dummy"].join("_");
+  assert.throws(
+    () => validateSecretKeyForContext(liveKey, "deploy-preview"),
+    /modo test/
+  );
+});
+
+test("branch-deploy permite sk_test", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const testKey = ["sk", "test", "dummy"].join("_");
+  assert.doesNotThrow(() => validateSecretKeyForContext(testKey, "branch-deploy"));
+});
+
+test("un contexto desconocido rechaza sk_live", () => {
+  const { validateSecretKeyForContext } = require("../netlify/functions/_shared/stripe-client");
+  const liveKey = ["sk", "live", "dummy"].join("_");
+  assert.throws(
+    () => validateSecretKeyForContext(liveKey, "unknown"),
+    /contexto desconocido/
+  );
+});
+
 test("get-checkout-session rechaza referencias que no sean de test", async () => {
   const fn = require("../netlify/functions/get-checkout-session");
   const response = await fn.handler({
@@ -160,6 +205,8 @@ test("el webhook acepta una firma válida y prepara el registro sin enviar a DOM
   const webhookSecret = ["whsec", "local", "dummy"].join("_");
   process.env.STRIPE_SECRET_KEY = testKey;
   process.env.STRIPE_WEBHOOK_SECRET = webhookSecret;
+  process.env.URL = "https://vsstudiobeauty.com";
+  process.env.SITE_NAME = "rad-kitsune-cdfe7c";
 
   const course = catalog.getCourse("extensiones-pestanas-profesional");
   const payment = catalog.calculatePayment(course, "deposit");
@@ -185,7 +232,11 @@ test("el webhook acepta una firma válida y prepara el registro sin enviar a DOM
   const fn = require("../netlify/functions/stripe-webhook");
   const response = await fn.handler({
     httpMethod: "POST",
-    headers: { "stripe-signature": signature },
+    headers: {
+      "stripe-signature": signature,
+      host: "deploy-preview-1--rad-kitsune-cdfe7c.netlify.app",
+      "x-forwarded-proto": "https"
+    },
     body: payload,
     isBase64Encoded: false
   });

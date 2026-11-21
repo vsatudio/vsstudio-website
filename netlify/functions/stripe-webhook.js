@@ -39,7 +39,7 @@ exports.handler = async function handler(event) {
 
   let stripeEvent;
   try {
-    stripeEvent = getStripe().webhooks.constructEvent(getRawBody(event), signature, webhookSecret);
+    stripeEvent = getStripe(event).webhooks.constructEvent(getRawBody(event), signature, webhookSecret);
   } catch (error) {
     console.error("Firma de webhook no válida:", error.message);
     return json(400, { error: "Firma de webhook no válida." });

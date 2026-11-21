@@ -82,4 +82,32 @@ function getSiteUrl(event) {
   throw new Error("El origen de la solicitud no está autorizado.");
 }
 
-module.exports = { json, parseJsonBody, getSiteUrl, isAllowedSiteOrigin, normalizeHttpsOrigin };
+function getDeploymentContext(event) {
+  const siteOrigin = getSiteUrl(event);
+  const productionOrigin = normalizeHttpsOrigin(process.env.URL);
+  if (productionOrigin && siteOrigin === productionOrigin) return "production";
+
+  const siteName = getSiteName();
+  if (!siteName) throw new Error("No se pudo determinar el contexto de despliegue.");
+
+  const hostname = new URL(siteOrigin).hostname;
+  const netlifyHostname = `${siteName}.netlify.app`;
+  if (hostname === netlifyHostname) return "production";
+
+  const deploySuffix = `--${netlifyHostname}`;
+  if (hostname.endsWith(deploySuffix) && hostname.length > deploySuffix.length) {
+    const deployName = hostname.slice(0, -deploySuffix.length);
+    return deployName.startsWith("deploy-preview-") ? "deploy-preview" : "branch-deploy";
+  }
+
+  throw new Error("No se pudo determinar el contexto de despliegue.");
+}
+
+module.exports = {
+  json,
+  parseJsonBody,
+  getSiteUrl,
+  getDeploymentContext,
+  isAllowedSiteOrigin,
+  normalizeHttpsOrigin
+};
